@@ -93,6 +93,8 @@ def add_student(request):
             try:
                 form.save()
                 messages.success(request, "Student added successfully.")
+                if is_modal(request):
+                    return JsonResponse({'ok': True})
                 return redirect('students')
             except IntegrityError:
                 form.add_error('admission_number', "A student with this admission number already exists.")
@@ -101,7 +103,8 @@ def add_student(request):
     else:
         form = StudentForm()
 
-    return render(request, 'add_student.html', {'form': form})
+    template = 'partials/student_form.html' if is_modal(request) else 'add_student.html'
+    return render(request, template, {'form': form})
 
 
 @login_required
@@ -111,10 +114,13 @@ def add_teacher(request):
         form = TeacherForm(request.POST)
         if form.is_valid():
             form.save()
+            if is_modal(request):
+                return JsonResponse({'ok': True})
             return redirect('teachers')
     else:
         form = TeacherForm()
-    return render(request, 'add_teacher.html', {'form': form})
+    template = 'partials/teacher_form.html' if is_modal(request) else 'add_teacher.html'
+    return render(request, template, {'form': form})
 
 
 
@@ -141,8 +147,12 @@ def add_attendance(request):
                 send_absence_notification(student, date_obj)
                 messages.info(request, f"Absence notification sent to {student.email}")
 
+            if is_modal(request):
+                return JsonResponse({'ok': True})
             return redirect('attendance')
     students = Student.objects.all()
+    if is_modal(request):
+        return render(request, 'partials/attendance_form.html', {'students': students})
     today = timezone.now().date()
     today_records = Attendance.objects.filter(date=today).select_related('student')
     return render(request, 'add_attendance.html', {
@@ -288,18 +298,24 @@ def unit_add(request):
         if form.is_valid():
            form.save()
            messages.success(request, "Unit added successfully.")
+           if is_modal(request):
+               return JsonResponse({'ok': True})
            return redirect('unit_list')
     else:
         form = UnitForm()
-    return render(request, 'add_unit.html', {'form': form})
+    template = 'partials/unit_form.html' if is_modal(request) else 'add_unit.html'
+    return render(request, template, {'form': form})
 
 def unit_edit(request, unit_id):
     unit = get_object_or_404(Unit, id=unit_id)
     form = UnitForm(request.POST or None, instance=unit)
     if form.is_valid():
         form.save()
+        if is_modal(request):
+            return JsonResponse({'ok': True})
         return redirect('unit_list')
-    return render(request, 'unit_form.html', {'form': form})
+    template = 'partials/unit_form.html' if is_modal(request) else 'unit_form.html'
+    return render(request, template, {'form': form})
 
 def unit_delete(request, unit_id):
     unit = get_object_or_404(Unit, id=unit_id)
