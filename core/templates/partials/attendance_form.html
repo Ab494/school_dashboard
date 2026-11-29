@@ -1,0 +1,49 @@
+<form method="POST" action="{% url 'add_attendance' %}">
+                    {% csrf_token %}
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">
+                            <i class="bi bi-person me-1 text-primary"></i>Student
+                        </label>
+                        <select name="student" class="form-select form-select-lg" required>
+                            <option value="" disabled selected>-- Select a student --</option>
+                            {% for student in students %}
+                            <option value="{{ student.id }}">{{ student.name }} ({{ student.admission_number }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">
+                            <i class="bi bi-check-circle me-1 text-primary"></i>Status
+                        </label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check form-check-inline p-3 border rounded flex-grow-1 text-center" style="cursor:pointer;" onclick="document.getElementById('present').click()">
+                                <input class="form-check-input" type="radio" name="status" id="present" value="Present" checked>
+                                <label class="form-check-label fw-semibold text-success" for="present" style="cursor:pointer;">
+                                    <i class="bi bi-check-circle-fill d-block fs-3 mb-1"></i>
+                                    Present
+                                </label>
+                            </div>
+                            <div class="form-check form-check-inline p-3 border rounded flex-grow-1 text-center" style="cursor:pointer;" onclick="document.getElementById('absent').click()">
+                                <input class="form-check-input" type="radio" name="status" id="absent" value="Absent">
+                                <label class="form-check-label fw-semibold text-danger" for="absent" style="cursor:pointer;">
+                                    <i class="bi bi-x-circle-fill d-block fs-3 mb-1"></i>
+                                    Absent
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">
+                            <i class="bi bi-calendar me-1 text-primary"></i>Date
+                        </label>
+                        <input type="date" name="date" class="form-control form-control-lg"
+                               value="{% now 'Y-m-d' %}">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="bi bi-check2-circle me-2"></i>Mark Attendance
+                    </button>
+                </form>

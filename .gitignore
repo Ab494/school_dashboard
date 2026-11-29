@@ -50,3 +50,4 @@ htmlcov/
 terraform.tfvars
 *.generated.yml
 *.generated
+.kilo/
