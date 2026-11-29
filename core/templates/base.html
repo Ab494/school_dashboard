@@ -301,6 +301,28 @@ modalBody.addEventListener('submit', e => {
   const form = e.target;
   loadForm(form.getAttribute('action') || window.location.href, {method: 'POST', body: new FormData(form)});
 });
+
+// Open a modal automatically when a form URL was visited directly (?open=...)
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const open = params.get('open');
+  if (!open) return;
+  const routes = {
+    add_teacher: ["{% url 'add_teacher' %}", 'Add Teacher'],
+    add_student: ["{% url 'add_student' %}", 'Add Student'],
+    add_unit: ["{% url 'add_unit' %}", 'Add Unit'],
+    add_attendance: ["{% url 'add_attendance' %}", 'Mark Attendance'],
+    edit_unit: ["{% url 'edit_unit' 0 %}".replace('/0/', '/' + params.get('id') + '/'), 'Edit Unit'],
+  };
+  const route = routes[open];
+  if (!route) return;
+  params.delete('open');
+  params.delete('id');
+  const qs = params.toString();
+  history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : ''));
+  document.getElementById('formModalTitle').textContent = route[1];
+  loadForm(route[0]);
+})();
 </script>
     <script src="{% static 'js/scripts.js' %}"></script>
 </body>

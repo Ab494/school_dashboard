@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect
+from django.urls import reverse
 from .models import Student, Teacher, Attendance
 from django.core.paginator import Paginator
 from django.db.models import Q, Count
@@ -103,6 +104,8 @@ def add_student(request):
     else:
         form = StudentForm()
 
+    if request.method == 'GET' and not is_modal(request):
+        return redirect(reverse('students') + '?open=add_student')
     template = 'partials/student_form.html' if is_modal(request) else 'add_student.html'
     return render(request, template, {'form': form})
 
@@ -119,6 +122,8 @@ def add_teacher(request):
             return redirect('teachers')
     else:
         form = TeacherForm()
+    if request.method == 'GET' and not is_modal(request):
+        return redirect(reverse('teachers') + '?open=add_teacher')
     template = 'partials/teacher_form.html' if is_modal(request) else 'add_teacher.html'
     return render(request, template, {'form': form})
 
@@ -151,6 +156,8 @@ def add_attendance(request):
                 return JsonResponse({'ok': True})
             return redirect('attendance')
     students = Student.objects.all()
+    if request.method == 'GET' and not is_modal(request):
+        return redirect(reverse('attendance') + '?open=add_attendance')
     if is_modal(request):
         return render(request, 'partials/attendance_form.html', {'students': students})
     today = timezone.now().date()
@@ -303,6 +310,8 @@ def unit_add(request):
            return redirect('unit_list')
     else:
         form = UnitForm()
+    if request.method == 'GET' and not is_modal(request):
+        return redirect(reverse('unit_list') + '?open=add_unit')
     template = 'partials/unit_form.html' if is_modal(request) else 'add_unit.html'
     return render(request, template, {'form': form})
 
@@ -314,6 +323,8 @@ def unit_edit(request, unit_id):
         if is_modal(request):
             return JsonResponse({'ok': True})
         return redirect('unit_list')
+    if request.method == 'GET' and not is_modal(request):
+        return redirect(reverse('unit_list') + f'?open=edit_unit&id={unit_id}')
     template = 'partials/unit_form.html' if is_modal(request) else 'unit_form.html'
     return render(request, template, {'form': form})
 
