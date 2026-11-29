@@ -542,3 +542,7 @@ def export_attendance_pdf(request):
 
     doc.build(elements)
     return response
+
+
+def is_modal(request):
+    return request.headers.get("x-requested-with") == "XMLHttpRequest"
