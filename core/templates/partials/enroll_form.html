@@ -1,0 +1,20 @@
+<form method="post" action="{% url 'unit_enroll' unit.id %}">
+  {% csrf_token %}
+  <input type="text" class="form-control mb-2" placeholder="Search students..."
+         onkeydown="if(event.key==='Enter')return false"
+         oninput="var q=this.value.toLowerCase();this.form.querySelectorAll('[data-student]').forEach(function(el){el.style.display=el.dataset.student.indexOf(q)>-1?'':'none'})">
+  <div class="border rounded p-2 mb-3" style="max-height:320px;overflow-y:auto;">
+    {% for s in students %}
+    <div class="form-check" data-student="{{ s.name|lower }} {{ s.admission_number|lower }} {{ s.class_level|lower }}">
+      <input class="form-check-input" type="checkbox" name="students" value="{{ s.id }}" id="stu{{ s.id }}"
+             {% if s.id in enrolled_ids %}checked{% endif %}>
+      <label class="form-check-label" for="stu{{ s.id }}">
+        {{ s.name }} <small class="text-muted">({{ s.admission_number }} &middot; {{ s.class_level }})</small>
+      </label>
+    </div>
+    {% empty %}
+    <p class="text-muted mb-0">No students yet.</p>
+    {% endfor %}
+  </div>
+  <button type="submit" class="btn btn-primary">Save enrollment</button>
+</form>

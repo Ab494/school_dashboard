@@ -20,11 +20,12 @@
 
         {% for unit in units %}
         <tr>
-            <td>{{ unit.code }}</td>
+            <td><a href="{% url 'unit_detail' unit.id %}">{{ unit.code }}</a></td>
             <td>{{ unit.name }}</td>
             <td>{{ unit.semester }}</td>
             <td>{{ unit.teacher.first_name }} {{ unit.teacher.last_name }}</td>
             <td>
+                <a href="{% url 'unit_detail' unit.id %}" class="btn btn-sm btn-info text-white">Students</a>
                 <a href="{% url 'edit_unit' unit.id %}" class="btn btn-sm btn-warning"
                    data-modal-url="{% url 'edit_unit' unit.id %}" data-modal-title="Edit Unit">Edit</a>
                 <a href="{% url 'delete_unit' unit.id %}" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this unit?')">Delete</a>

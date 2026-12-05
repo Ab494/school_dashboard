@@ -60,3 +60,17 @@ class Unit(models.Model):
 
     
     
+
+
+class Enrollment(models.Model):
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='enrollments')
+    unit = models.ForeignKey(Unit, on_delete=models.CASCADE, related_name='enrollments')
+    date_enrolled = models.DateField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['student', 'unit'], name='unique_student_unit'),
+        ]
+
+    def __str__(self):
+        return f"{self.student} -> {self.unit}"
