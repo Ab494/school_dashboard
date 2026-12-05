@@ -105,34 +105,3 @@ class Mark(models.Model):
 
     def __str__(self):
         return f"{self.enrollment} / {self.assessment.name}: {self.score}"
-
-
-class Assessment(models.Model):
-    unit = models.ForeignKey(Unit, on_delete=models.CASCADE, related_name='assessments')
-    name = models.CharField(max_length=50)
-    max_score = models.DecimalField(max_digits=6, decimal_places=2, default=100)
-    weight = models.DecimalField(max_digits=5, decimal_places=2)
-
-    class Meta:
-        ordering = ['id']
-        constraints = [
-            models.UniqueConstraint(fields=['unit', 'name'], name='unique_assessment_name_per_unit'),
-        ]
-
-    def __str__(self):
-        return f"{self.unit.code} - {self.name}"
-
-
-class Mark(models.Model):
-    enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE, related_name='marks')
-    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name='marks')
-    score = models.DecimalField(max_digits=6, decimal_places=2)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=['enrollment', 'assessment'], name='unique_mark_per_assessment'),
-        ]
-
-    def __str__(self):
-        return f"{self.enrollment} / {self.assessment.name}: {self.score}"
