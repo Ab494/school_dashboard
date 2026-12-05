@@ -11,6 +11,7 @@
   </div>
   <div class="d-flex gap-2">
     <a href="{% url 'unit_list' %}" class="btn btn-outline-secondary">Back</a>
+    <a href="{% url 'unit_marks' unit.id %}" class="btn btn-success"><i class="bi bi-journal-check"></i> Marks</a>
     <button class="btn btn-primary" data-modal-url="{% url 'unit_enroll' unit.id %}"
             data-modal-title="Enroll students in {{ unit.code }}">
       <i class="bi bi-person-plus"></i> Enroll students

@@ -587,7 +587,13 @@ def unit_enroll(request, unit_id):
             [Enrollment(student_id=sid, unit=unit) for sid in valid - current],
             ignore_conflicts=True,
         )
-        unit.enrollments.filter(student_id__in=current - valid).delete()
+        removing = unit.enrollments.filter(student_id__in=current - valid)
+        from .models import Mark as _Mark
+        blocked_ids = set(_Mark.objects.filter(enrollment__in=removing).values_list('enrollment_id', flat=True))
+        removing.exclude(id__in=blocked_ids).delete()
+        if blocked_ids:
+            names = ", ".join(unit.enrollments.filter(id__in=blocked_ids).values_list('student__name', flat=True))
+            messages.warning(request, f"Not un-enrolled (they have marks): {names}. Clear their marks first.")
         messages.success(request, f"Enrollment updated for {unit.code}.")
         if is_modal(request):
             return JsonResponse({'ok': True})
@@ -598,4 +604,96 @@ def unit_enroll(request, unit_id):
         'unit': unit,
         'students': Student.objects.order_by('name'),
         'enrolled_ids': set(unit.enrollments.values_list('student_id', flat=True)),
+    })
+
+
+# ---- Marks and grades ----
+from decimal import Decimal, InvalidOperation
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from .models import Assessment, Mark
+from .forms import AssessmentForm
+from .grading import unit_results, GRADE_BOUNDARIES
+
+
+@login_required
+@permission_required("core.add_unit", raise_exception=True)
+def assessment_add(request, unit_id):
+    unit = get_object_or_404(Unit, id=unit_id)
+    form = AssessmentForm(request.POST or None, unit=unit)
+    if request.method == 'POST' and form.is_valid():
+        assessment = form.save(commit=False)
+        assessment.unit = unit
+        assessment.save()
+        messages.success(request, f"{assessment.name} added to {unit.code}.")
+        if is_modal(request):
+            return JsonResponse({'ok': True})
+        return redirect('unit_marks', unit_id=unit.id)
+    if not is_modal(request):
+        return redirect('unit_marks', unit_id=unit.id)
+    return render(request, 'partials/assessment_form.html', {'form': form, 'unit': unit})
+
+
+@login_required
+@permission_required("core.add_unit", raise_exception=True)
+def assessment_defaults(request, unit_id):
+    unit = get_object_or_404(Unit, id=unit_id)
+    if request.method == 'POST' and not unit.assessments.exists():
+        for name, max_score, weight in [('CAT 1', 30, 15), ('CAT 2', 30, 15), ('Exam', 70, 70)]:
+            Assessment.objects.create(unit=unit, name=name, max_score=max_score, weight=weight)
+        messages.success(request, "Default assessments created.")
+    return redirect('unit_marks', unit_id=unit.id)
+
+
+@login_required
+def unit_marks(request, unit_id):
+    unit = get_object_or_404(Unit.objects.select_related('teacher'), id=unit_id)
+    can_edit = request.user.has_perm('core.add_unit')
+
+    if request.method == 'POST':
+        if not can_edit:
+            raise PermissionDenied
+        assessments = list(unit.assessments.all())
+        enrollments = list(unit.enrollments.select_related('student'))
+        existing = {
+            (m.enrollment_id, m.assessment_id): m
+            for m in Mark.objects.filter(enrollment__unit=unit)
+        }
+        saved, errors = 0, []
+        with transaction.atomic():
+            for e in enrollments:
+                for a in assessments:
+                    key = (e.id, a.id)
+                    raw = request.POST.get(f'score_{e.id}_{a.id}', '').strip()
+                    if raw == '':
+                        if key in existing:
+                            existing[key].delete()
+                        continue
+                    try:
+                        score = Decimal(raw)
+                    except InvalidOperation:
+                        errors.append(f"{e.student.name}: '{raw}' is not a number ({a.name}).")
+                        continue
+                    if not score.is_finite() or score < 0 or score > a.max_score:
+                        errors.append(f"{e.student.name}: {a.name} must be between 0 and {a.max_score:g}.")
+                        continue
+                    Mark.objects.update_or_create(
+                        enrollment=e, assessment=a, defaults={'score': score},
+                    )
+                    saved += 1
+        for msg in errors[:5]:
+            messages.error(request, msg)
+        if len(errors) > 5:
+            messages.error(request, f"...and {len(errors) - 5} more invalid scores were skipped.")
+        messages.success(request, f"Saved {saved} mark{'s' if saved != 1 else ''}.")
+        return redirect('unit_marks', unit_id=unit.id)
+
+    assessments, rows, total_weight = unit_results(unit)
+    return render(request, 'unit_marks.html', {
+        'unit': unit,
+        'assessments': assessments,
+        'rows': rows,
+        'total_weight': total_weight,
+        'can_edit': can_edit,
+        'grade_key': GRADE_BOUNDARIES,
     })
