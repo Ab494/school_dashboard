@@ -105,3 +105,23 @@ class Mark(models.Model):
 
     def __str__(self):
         return f"{self.enrollment} / {self.assessment.name}: {self.score}"
+
+
+
+class TimetableEntry(models.Model):
+    DAY_CHOICES = [
+        (0, 'Monday'), (1, 'Tuesday'), (2, 'Wednesday'),
+        (3, 'Thursday'), (4, 'Friday'), (5, 'Saturday'),
+    ]
+    unit = models.ForeignKey(Unit, on_delete=models.CASCADE, related_name='timetable_entries')
+    day = models.PositiveSmallIntegerField(choices=DAY_CHOICES)
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    room = models.CharField(max_length=50, blank=True)
+
+    class Meta:
+        ordering = ['day', 'start_time']
+        verbose_name_plural = 'timetable entries'
+
+    def __str__(self):
+        return f"{self.unit.code} {self.get_day_display()} {self.start_time:%H:%M}-{self.end_time:%H:%M}"
