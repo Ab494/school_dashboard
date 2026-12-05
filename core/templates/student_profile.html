@@ -18,7 +18,10 @@
       </small>
     </div>
   </div>
-  <a href="{% url 'students' %}" class="btn btn-outline-secondary">Back to students</a>
+  <div class="d-flex gap-2">
+    <a href="{% url 'student_transcript' student.id %}" class="btn btn-primary"><i class="bi bi-file-earmark-pdf"></i> Download transcript</a>
+    <a href="{% url 'students' %}" class="btn btn-outline-secondary">Back to students</a>
+  </div>
 </div>
 
 <div class="row g-3 mb-4">
