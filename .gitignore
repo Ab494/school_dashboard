@@ -51,3 +51,4 @@ terraform.tfvars
 *.generated.yml
 *.generated
 .kilo/
+local_test.sqlite3
