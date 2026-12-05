@@ -562,3 +562,40 @@ def export_attendance_pdf(request):
 
 def is_modal(request):
     return request.headers.get("x-requested-with") == "XMLHttpRequest"
+
+
+# ---- Unit enrollment ----
+from .models import Enrollment
+
+
+@login_required
+def unit_detail(request, unit_id):
+    unit = get_object_or_404(Unit.objects.select_related('teacher'), id=unit_id)
+    enrollments = unit.enrollments.select_related('student').order_by('student__name')
+    return render(request, 'unit_detail.html', {'unit': unit, 'enrollments': enrollments})
+
+
+@login_required
+@permission_required("core.add_unit", raise_exception=True)
+def unit_enroll(request, unit_id):
+    unit = get_object_or_404(Unit, id=unit_id)
+    if request.method == 'POST':
+        ids = {int(i) for i in request.POST.getlist('students') if i.isdigit()}
+        valid = set(Student.objects.filter(id__in=ids).values_list('id', flat=True))
+        current = set(unit.enrollments.values_list('student_id', flat=True))
+        Enrollment.objects.bulk_create(
+            [Enrollment(student_id=sid, unit=unit) for sid in valid - current],
+            ignore_conflicts=True,
+        )
+        unit.enrollments.filter(student_id__in=current - valid).delete()
+        messages.success(request, f"Enrollment updated for {unit.code}.")
+        if is_modal(request):
+            return JsonResponse({'ok': True})
+        return redirect('unit_detail', unit_id=unit.id)
+    if not is_modal(request):
+        return redirect('unit_detail', unit_id=unit.id)
+    return render(request, 'partials/enroll_form.html', {
+        'unit': unit,
+        'students': Student.objects.order_by('name'),
+        'enrolled_ids': set(unit.enrollments.values_list('student_id', flat=True)),
+    })

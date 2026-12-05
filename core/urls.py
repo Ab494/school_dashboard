@@ -45,6 +45,8 @@ urlpatterns = [
     path('units/add/', views.unit_add, name='add_unit'),
     path('units/', views.unit_list, name='unit_list'),
     path('units/edit/<int:unit_id>/', views.unit_edit, name='edit_unit'),
+    path('units/<int:unit_id>/', views.unit_detail, name='unit_detail'),
+    path('units/<int:unit_id>/enroll/', views.unit_enroll, name='unit_enroll'),
     path('units/delete/<int:unit_id>/', views.unit_delete, name='delete_unit'),
 
     # URL patterns for Attendance summary and static pages
