@@ -697,3 +697,25 @@ def unit_marks(request, unit_id):
         'can_edit': can_edit,
         'grade_key': GRADE_BOUNDARIES,
     })
+
+
+
+# ---- Student profile ----
+from .grading import student_results
+
+
+@login_required
+def student_profile(request, pk):
+    student = get_object_or_404(Student, pk=pk)
+    records = Attendance.objects.filter(student=student).order_by('-date', '-id')
+    present = records.filter(status='Present').count()
+    absent = records.filter(status='Absent').count()
+    total = present + absent
+    return render(request, 'student_profile.html', {
+        'student': student,
+        'present': present,
+        'absent': absent,
+        'rate': round(present / total * 100) if total else None,
+        'recent': records[:15],
+        'results': student_results(student),
+    })

@@ -12,6 +12,7 @@ urlpatterns = [
 
     # URL patterns for Student & Teacher management
     path("students/", views.students, name='students'),
+    path("students/<int:pk>/", views.student_profile, name='student_profile'),
     path('teachers/', views.teachers, name='teachers'),
 
     # URL patterns for Attendance management
