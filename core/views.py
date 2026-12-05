@@ -719,3 +719,89 @@ def student_profile(request, pk):
         'recent': records[:15],
         'results': student_results(student),
     })
+
+
+
+# ---- Student transcript (PDF) ----
+@login_required
+def student_transcript_pdf(request, pk):
+    import datetime as _dt
+    from xml.sax.saxutils import escape
+    from django.http import HttpResponse
+    from django.utils.text import slugify
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import inch
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from .grading import student_results, GRADE_BOUNDARIES
+
+    student = get_object_or_404(Student, pk=pk)
+    results = student_results(student)
+    records = Attendance.objects.filter(student=student)
+    present = records.filter(status='Present').count()
+    absent = records.filter(status='Absent').count()
+    days = present + absent
+    rate = f"{round(present / days * 100)}%" if days else "n/a"
+
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = (
+        f'attachment; filename="transcript_{slugify(student.admission_number) or student.pk}.pdf"'
+    )
+
+    styles = getSampleStyleSheet()
+    small = ParagraphStyle('small', parent=styles['Normal'], fontSize=8, leading=10)
+    doc = SimpleDocTemplate(response, pagesize=A4, title=f"Transcript - {student.name}")
+    els = [
+        Paragraph("<b>Eldoret National Poly ICT Group B</b>", styles['Title']),
+        Paragraph("Student Academic Transcript", styles['Heading2']),
+        Paragraph(f"Generated on: {_dt.datetime.now().strftime('%B %d, %Y at %H:%M')}", styles['Normal']),
+        Spacer(1, 0.25 * inch),
+    ]
+
+    info = Table([
+        ['Name', student.name, 'Admission No.', student.admission_number],
+        ['Class', student.class_level, 'Attendance', f"{rate} ({present} present, {absent} absent)"],
+    ], colWidths=[0.9 * inch, 2.1 * inch, 1.1 * inch, 2.15 * inch])
+    info.setStyle(TableStyle([
+        ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+        ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, -1), 9),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.lightgrey),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+    ]))
+    els.extend([info, Spacer(1, 0.3 * inch)])
+
+    if results:
+        rows = [['Unit', 'Name', 'Marks', 'Total', 'Grade']]
+        for r in results:
+            parts = []
+            for c in r['cells']:
+                got = f"{c['score']:g}" if c['score'] is not None else "-"
+                parts.append(f"{escape(c['assessment'].name)}: {got}/{c['assessment'].max_score:g}")
+            rows.append([
+                r['unit'].code,
+                Paragraph(escape(r['unit'].name), small),
+                Paragraph(", ".join(parts) or "No assessments", small),
+                f"{r['total']:g} / {r['total_weight']:g}" if r['has_marks'] else "-",
+                r['grade'] or "Incomplete",
+            ])
+        table = Table(rows, colWidths=[0.8 * inch, 1.8 * inch, 2.2 * inch, 0.8 * inch, 0.65 * inch], repeatRows=1)
+        table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1a237e')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, -1), 8),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.lightgrey),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('ALIGN', (3, 0), (-1, -1), 'CENTER'),
+            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f4f6fb')]),
+        ]))
+        els.append(table)
+    else:
+        els.append(Paragraph("This student is not enrolled in any unit yet.", styles['Normal']))
+
+    key = "  |  ".join(f"{letter}: {minimum}%+" for minimum, letter in GRADE_BOUNDARIES)
+    els.extend([Spacer(1, 0.25 * inch), Paragraph(f"Grading key: {key}", small)])
+    doc.build(els)
+    return response
