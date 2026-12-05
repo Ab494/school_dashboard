@@ -806,3 +806,55 @@ def student_transcript_pdf(request, pk):
     els.extend([Spacer(1, 0.25 * inch), Paragraph(f"Grading key: {key}", small)])
     doc.build(els)
     return response
+
+
+
+# ---- Timetable ----
+from django.views.decorators.http import require_POST
+from .models import TimetableEntry
+from .forms import TimetableEntryForm
+
+
+@login_required
+def timetable(request):
+    entries = list(TimetableEntry.objects.select_related('unit__teacher'))
+    today = timezone.now().date().weekday()
+    days = [
+        {
+            'value': value,
+            'label': label,
+            'is_today': value == today,
+            'entries': [e for e in entries if e.day == value],
+        }
+        for value, label in TimetableEntry.DAY_CHOICES
+    ]
+    return render(request, 'timetable.html', {
+        'days': days,
+        'can_edit': request.user.has_perm('core.add_unit'),
+    })
+
+
+@login_required
+@permission_required("core.add_unit", raise_exception=True)
+def timetable_add(request):
+    form = TimetableEntryForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        entry = form.save()
+        messages.success(request, f"Class added: {entry}.")
+        if is_modal(request):
+            return JsonResponse({'ok': True})
+        return redirect('timetable')
+    if not is_modal(request):
+        return redirect('timetable')
+    return render(request, 'partials/timetable_form.html', {'form': form})
+
+
+@login_required
+@permission_required("core.add_unit", raise_exception=True)
+@require_POST
+def timetable_delete(request, pk):
+    entry = get_object_or_404(TimetableEntry, pk=pk)
+    label = str(entry)
+    entry.delete()
+    messages.success(request, f"Removed: {label}.")
+    return redirect('timetable')
