@@ -59,6 +59,11 @@ urlpatterns = [
     path('attendance-summary/export/pdf/', views.export_attendance_pdf, name='export_attendance_pdf'),
 
     # Static page template views (no backend logic)
+    # URL patterns for the timetable
+    path('timetable/', views.timetable, name='timetable'),
+    path('timetable/add/', views.timetable_add, name='timetable_add'),
+    path('timetable/<int:pk>/delete/', views.timetable_delete, name='timetable_delete'),
+
     path('mission-vision/', views.static_mission_vision, name='mission_vision'),
 
     # URL patterns for password management

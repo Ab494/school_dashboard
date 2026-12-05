@@ -675,7 +675,7 @@ def unit_marks(request, unit_id):
                         errors.append(f"{e.student.name}: '{raw}' is not a number ({a.name}).")
                         continue
                     if not score.is_finite() or score < 0 or score > a.max_score:
-                        errors.append(f"{e.student.name}: {a.name} must be between 0 and {a.max_score:g}.")
+                        errors.append(f"{e.student.name}: {a.name} must be between 0 and {format(a.max_score.normalize(), 'f')}.")
                         continue
                     Mark.objects.update_or_create(
                         enrollment=e, assessment=a, defaults={'score': score},
@@ -735,6 +735,7 @@ def student_transcript_pdf(request, pk):
     from reportlab.lib.units import inch
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     from .grading import student_results, GRADE_BOUNDARIES
+    fmt = lambda d: format(d.normalize(), 'f')
 
     student = get_object_or_404(Student, pk=pk)
     results = student_results(student)
@@ -777,13 +778,13 @@ def student_transcript_pdf(request, pk):
         for r in results:
             parts = []
             for c in r['cells']:
-                got = f"{c['score']:g}" if c['score'] is not None else "-"
-                parts.append(f"{escape(c['assessment'].name)}: {got}/{c['assessment'].max_score:g}")
+                got = fmt(c['score']) if c['score'] is not None else "-"
+                parts.append(f"{escape(c['assessment'].name)}: {got}/{fmt(c['assessment'].max_score)}")
             rows.append([
                 r['unit'].code,
                 Paragraph(escape(r['unit'].name), small),
                 Paragraph(", ".join(parts) or "No assessments", small),
-                f"{r['total']:g} / {r['total_weight']:g}" if r['has_marks'] else "-",
+                f"{fmt(r['total'])} / {fmt(r['total_weight'])}" if r['has_marks'] else "-",
                 r['grade'] or "Incomplete",
             ])
         table = Table(rows, colWidths=[0.8 * inch, 1.8 * inch, 2.2 * inch, 0.8 * inch, 0.65 * inch], repeatRows=1)
@@ -805,3 +806,55 @@ def student_transcript_pdf(request, pk):
     els.extend([Spacer(1, 0.25 * inch), Paragraph(f"Grading key: {key}", small)])
     doc.build(els)
     return response
+
+
+
+# ---- Timetable ----
+from django.views.decorators.http import require_POST
+from .models import TimetableEntry
+from .forms import TimetableEntryForm
+
+
+@login_required
+def timetable(request):
+    entries = list(TimetableEntry.objects.select_related('unit__teacher'))
+    today = timezone.now().date().weekday()
+    days = [
+        {
+            'value': value,
+            'label': label,
+            'is_today': value == today,
+            'entries': [e for e in entries if e.day == value],
+        }
+        for value, label in TimetableEntry.DAY_CHOICES
+    ]
+    return render(request, 'timetable.html', {
+        'days': days,
+        'can_edit': request.user.has_perm('core.add_unit'),
+    })
+
+
+@login_required
+@permission_required("core.add_unit", raise_exception=True)
+def timetable_add(request):
+    form = TimetableEntryForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        entry = form.save()
+        messages.success(request, f"Class added: {entry}.")
+        if is_modal(request):
+            return JsonResponse({'ok': True})
+        return redirect('timetable')
+    if not is_modal(request):
+        return redirect('timetable')
+    return render(request, 'partials/timetable_form.html', {'form': form})
+
+
+@login_required
+@permission_required("core.add_unit", raise_exception=True)
+@require_POST
+def timetable_delete(request, pk):
+    entry = get_object_or_404(TimetableEntry, pk=pk)
+    label = str(entry)
+    entry.delete()
+    messages.success(request, f"Removed: {label}.")
+    return redirect('timetable')

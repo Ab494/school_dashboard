@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Timetable{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="mb-0 fw-bold"><i class="bi bi-calendar-week me-2 text-primary"></i>Weekly Timetable</h4>
+    <small class="text-muted">Classes by day</small>
+  </div>
+  {% if can_edit %}
+  <button class="btn btn-primary" data-modal-url="{% url 'timetable_add' %}" data-modal-title="Add class">
+    <i class="bi bi-plus-lg"></i> Add class
+  </button>
+  {% endif %}
+</div>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+  {% for day in days %}
+  <div class="col">
+    <div class="card h-100 {% if day.is_today %}border-primary{% endif %}">
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        {{ day.label }}{% if day.is_today %}<span class="badge bg-primary">Today</span>{% endif %}
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for e in day.entries %}
+        <li class="list-group-item d-flex justify-content-between align-items-start">
+          <div>
+            <div class="fw-semibold">{{ e.start_time|time:"H:i" }} - {{ e.end_time|time:"H:i" }}</div>
+            <a href="{% url 'unit_detail' e.unit.id %}" class="text-decoration-none">{{ e.unit.code }}</a> {{ e.unit.name }}<br>
+            <small class="text-muted">
+              {% if e.unit.teacher %}{{ e.unit.teacher.first_name }} {{ e.unit.teacher.last_name }}{% endif %}{% if e.room %}{% if e.unit.teacher %} &middot; {% endif %}{{ e.room }}{% endif %}
+            </small>
+          </div>
+          {% if can_edit %}
+          <form method="post" action="{% url 'timetable_delete' e.id %}" onsubmit="return confirm('Remove this class?')">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+          </form>
+          {% endif %}
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted">No classes</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

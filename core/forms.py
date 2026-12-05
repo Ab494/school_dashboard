@@ -105,3 +105,45 @@ class AssessmentForm(forms.ModelForm):
                 if used + weight > 100:
                     self.add_error('weight', f"Only {100 - used:g}% is left for this unit.")
         return cleaned
+
+
+
+from .models import TimetableEntry
+
+
+class TimetableEntryForm(forms.ModelForm):
+    class Meta:
+        model = TimetableEntry
+        fields = ['unit', 'day', 'start_time', 'end_time', 'room']
+        widgets = {
+            'unit': forms.Select(attrs={'class': 'form-select'}),
+            'day': forms.Select(attrs={'class': 'form-select'}),
+            'start_time': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}, format='%H:%M'),
+            'end_time': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}, format='%H:%M'),
+            'room': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Lab 2 (optional)'}),
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+        unit = cleaned.get('unit')
+        day = cleaned.get('day')
+        start = cleaned.get('start_time')
+        end = cleaned.get('end_time')
+        room = (cleaned.get('room') or '').strip()
+        if start and end and end <= start:
+            self.add_error('end_time', "End time must be after the start time.")
+        elif unit and day is not None and start and end:
+            overlapping = TimetableEntry.objects.filter(
+                day=day, start_time__lt=end, end_time__gt=start
+            ).select_related('unit')
+            if self.instance.pk:
+                overlapping = overlapping.exclude(pk=self.instance.pk)
+            if room:
+                clash = overlapping.filter(room__iexact=room).first()
+                if clash:
+                    self.add_error('room', f"{room} is already used by {clash.unit.code} at that time.")
+            if unit.teacher_id:
+                clash = overlapping.filter(unit__teacher_id=unit.teacher_id).first()
+                if clash:
+                    self.add_error('unit', f"This unit's teacher already teaches {clash.unit.code} at that time.")
+        return cleaned
