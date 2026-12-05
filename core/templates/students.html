@@ -75,7 +75,7 @@
                         </div>
                         {% endif %}
                     </td>
-                    <td class="fw-semibold">{{ student.name }}</td>
+                    <td class="fw-semibold"><a href="{% url 'student_profile' student.id %}" class="text-decoration-none">{{ student.name }}</a></td>
                     <td><span class="badge bg-primary bg-opacity-10 text-primary">{{ student.class_level }}</span></td>
                     <td><code>{{ student.admission_number }}</code></td>
                     <td class="text-muted small">{{ student.date_added|date:"M d, Y" }}</td>
