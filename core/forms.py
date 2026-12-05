@@ -68,3 +68,40 @@ class AttendanceForm(forms.ModelForm):
             'status': forms.Select(attrs={'class': 'form-select'}),
             'student': forms.Select(attrs={'class': 'form-select'}),
         }
+
+
+from .models import Assessment
+
+
+class AssessmentForm(forms.ModelForm):
+    class Meta:
+        model = Assessment
+        fields = ['name', 'max_score', 'weight']
+        labels = {'max_score': 'Maximum score', 'weight': 'Weight (% of final grade)'}
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. CAT 1'}),
+            'max_score': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'weight': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        }
+
+    def __init__(self, *args, unit=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.unit = unit
+
+    def clean(self):
+        cleaned = super().clean()
+        name = cleaned.get('name')
+        max_score = cleaned.get('max_score')
+        weight = cleaned.get('weight')
+        if max_score is not None and max_score <= 0:
+            self.add_error('max_score', "Maximum score must be above 0.")
+        if weight is not None and not (0 < weight <= 100):
+            self.add_error('weight', "Weight must be between 0 and 100.")
+        if self.unit is not None:
+            if name and self.unit.assessments.filter(name__iexact=name.strip()).exists():
+                self.add_error('name', "This unit already has an assessment with that name.")
+            if weight is not None and 0 < weight <= 100:
+                used = sum((a.weight for a in self.unit.assessments.all()), 0)
+                if used + weight > 100:
+                    self.add_error('weight', f"Only {100 - used:g}% is left for this unit.")
+        return cleaned

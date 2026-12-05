@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}Marks - {{ unit.code }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="mb-0 fw-bold"><i class="bi bi-journal-check me-2 text-primary"></i>Marks: {{ unit.code }} - {{ unit.name }}</h4>
+    <small class="text-muted">
+      {{ rows|length }} student{{ rows|length|pluralize }} &middot; assessments total {{ total_weight|floatformat:"-2u" }}%
+    </small>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'unit_detail' unit.id %}" class="btn btn-outline-secondary">Back to unit</a>
+    {% if can_edit %}
+    <button class="btn btn-primary" data-modal-url="{% url 'assessment_add' unit.id %}" data-modal-title="Add assessment">
+      <i class="bi bi-plus-lg"></i> Add assessment
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+{% if not assessments %}
+<div class="card"><div class="card-body text-center py-5">
+  <p class="text-muted">No assessments for this unit yet.</p>
+  {% if can_edit %}
+  <form method="post" action="{% url 'assessment_defaults' unit.id %}" class="d-inline">
+    {% csrf_token %}
+    <button class="btn btn-success">Use defaults (CAT 1, CAT 2, Exam)</button>
+  </form>
+  {% endif %}
+</div></div>
+{% elif not rows %}
+<div class="card"><div class="card-body text-center py-5 text-muted">
+  No students are enrolled in this unit yet. Enroll students first.
+</div></div>
+{% else %}
+<form method="post">
+  {% csrf_token %}
+  <div class="card">
+    <div class="card-body p-0 table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Student</th>
+            {% for a in assessments %}
+            <th class="text-center">{{ a.name }}<br>
+              <small class="fw-normal">/{{ a.max_score|floatformat:"-2u" }} &middot; {{ a.weight|floatformat:"-2u" }}%</small>
+            </th>
+            {% endfor %}
+            <th class="text-center">Total</th>
+            <th class="text-center">Grade</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td class="fw-semibold">{{ row.enrollment.student.name }}<br>
+              <small class="text-muted"><code>{{ row.enrollment.student.admission_number }}</code></small>
+            </td>
+            {% for cell in row.cells %}
+            <td style="width:110px">
+              <input type="number" class="form-control form-control-sm text-center"
+                     name="score_{{ row.enrollment.id }}_{{ cell.assessment.id }}"
+                     value="{% if cell.score is not None %}{{ cell.score|floatformat:'-2u' }}{% endif %}"
+                     min="0" max="{{ cell.assessment.max_score|floatformat:'-2u' }}" step="0.01"
+                     {% if not can_edit %}disabled{% endif %}>
+            </td>
+            {% endfor %}
+            <td class="text-center">{{ row.total|floatformat:"-1u" }} / {{ total_weight|floatformat:"-2u" }}</td>
+            <td class="text-center">
+              {% if row.grade %}<span class="badge bg-primary fs-6">{{ row.grade }}</span>
+              {% else %}<small class="text-muted">Incomplete</small>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+      <small class="text-muted">
+        Grades:
+        {% for minimum, letter in grade_key %}{{ letter }} {{ minimum }}+{% if not forloop.last %} &middot; {% endif %}{% endfor %}
+      </small>
+      {% if can_edit %}<button type="submit" class="btn btn-success">Save marks</button>{% endif %}
+    </div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
