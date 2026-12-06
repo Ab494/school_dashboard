@@ -60,3 +60,9 @@ class UnitAttendanceTests(TestCase):
         self.assertContains(response, 'Ann Enrolled')
         self.assertContains(response, 'Bob Enrolled')
         self.assertNotContains(response, 'Zed Outsider')
+
+    def test_direct_visit_redirects_to_list_with_modal_open(self):
+        response = self.client.get(self.url)
+        self.assertRedirects(
+            response, reverse('attendance') + '?open=add_attendance', fetch_redirect_response=False
+        )
