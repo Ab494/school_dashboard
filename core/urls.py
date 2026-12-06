@@ -43,7 +43,6 @@ urlpatterns = [
 
     # URL patterns for unit management
     path('units/', views.units_list, name='unit'),
-    path('units/<int:pk>/delete/', views.delete_unit, name='delete_unit'),
     path('units/add/', views.unit_add, name='add_unit'),
     path('units/', views.unit_list, name='unit_list'),
     path('units/edit/<int:unit_id>/', views.unit_edit, name='edit_unit'),
