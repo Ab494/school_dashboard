@@ -735,7 +735,9 @@ def student_transcript_pdf(request, pk):
     from reportlab.lib.units import inch
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     from .grading import student_results, GRADE_BOUNDARIES
-    fmt = lambda d: format(d.normalize(), 'f')
+
+    def fmt(d):
+        return format(d.normalize(), 'f')
 
     student = get_object_or_404(Student, pk=pk)
     results = student_results(student)
