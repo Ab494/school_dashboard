@@ -307,5 +307,47 @@ modalBody.addEventListener('submit', e => {
 });
 </script>
     <script src="{% static 'js/scripts.js' %}"></script>
+
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i>Confirm delete</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" id="confirmDeleteForm">
+        {% csrf_token %}
+        <div class="modal-body">
+          <p class="mb-1 fw-semibold" id="confirmDeleteLabel"></p>
+          <p class="small text-muted mb-1" id="confirmDeleteWarning"></p>
+          <p class="small text-muted mb-0">This cannot be undone.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var el = document.getElementById('confirmDeleteModal');
+  var form = document.getElementById('confirmDeleteForm');
+  var modal = new bootstrap.Modal(el);
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-delete-url]');
+    if (!btn) return;
+    e.preventDefault();
+    form.action = btn.dataset.deleteUrl;
+    document.getElementById('confirmDeleteLabel').textContent = btn.dataset.deleteLabel || 'Delete this record?';
+    document.getElementById('confirmDeleteWarning').textContent = btn.dataset.deleteWarning || '';
+    modal.show();
+  });
+  form.addEventListener('submit', function () {
+    form.querySelector('button[type="submit"]').disabled = true;
+  });
+})();
+</script>
 </body>
 </html>
