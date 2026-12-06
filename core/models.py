@@ -41,7 +41,10 @@ class Attendance(models.Model):
         ('Absent', 'Absent'),
     )
     student = models.ForeignKey(Student, on_delete=models.CASCADE)
-    date = models.DateField(auto_now_add=True)
+    unit = models.ForeignKey(
+        'Unit', on_delete=models.SET_NULL, null=True, blank=True, related_name='attendance_records'
+    )
+    date = models.DateField(default=timezone.localdate)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES)
     def __str__(self):
         return f"{self.student} - {self.date} - {self.status}"
