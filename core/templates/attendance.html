@@ -28,6 +28,7 @@
         <tr>
           <th>#</th>
           <th>Student</th>
+          <th>Unit</th>
           <th>Date</th>
           <th>Status</th>
         </tr>
@@ -37,12 +38,13 @@
         <tr>
           <td>{{ forloop.counter }}</td>
           <td>{{ record.student.name }}</td>
+          <td>{% if record.unit %}{{ record.unit.code }}{% else %}General{% endif %}</td>
           <td>{{ record.date }}</td>
           <td>{{ record.status }}</td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="4">No attendance records found.</td>
+          <td colspan="5">No attendance records found.</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -78,29 +80,12 @@
   </div>
   <!-- Mark Attendance Tab -->
   <div class="tab-pane fade" id="mark" role="tabpanel" aria-labelledby="mark-tab">
-    <h3 class="mt-4">Mark Attendance</h3>
-
-    <form method="POST" action="{% url 'add_attendance' %}">
-      {% csrf_token %}
-    
-      <div class="mb-3">
-        <label for="{{ form.student.id_for_label }}">Student</label>
-        {{ form.student }}
-        {% if form.student.errors %}
-           <div class="text-danger">{{ form.student.errors }}</div>
-        {% endif %}
-      </div>
-
-      <div class="mb-3">
-        <label for="{{ form.status.id_for_label }}">Status</label>
-        {{ form.status }}
-        {% if form.status.errors %}
-          <div class="text-danger">{{ form.status.errors }}</div>
-        {% endif %}
-      </div>
-
-      <button type="submit" class="btn btn-success">Mark</button>
-    </form>
+    <div class="text-center py-5">
+      <p class="text-muted">Mark attendance for a whole class in one go.</p>
+      <button class="btn btn-primary" data-modal-url="{% url 'add_attendance' %}" data-modal-title="Mark Attendance">
+        <i class="bi bi-calendar-plus"></i> Mark attendance
+      </button>
+    </div>
   </div>
 
   
