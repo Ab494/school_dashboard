@@ -1,7 +1,7 @@
 {% extends 'base.html' %} 
 {% block content %} 
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="m-0">All Units</h2>
+  <h2 class="m-0">All Units <a href="{% url 'timetable' %}" class="btn btn-outline-secondary btn-sm ms-2"><i class="bi bi-calendar-week"></i> Timetable</a></h2>
   <button class="btn btn-primary" data-modal-url="{% url 'add_unit' %}" data-modal-title="Add Unit">
     <i class="bi bi-plus-lg"></i> Add Unit
   </button>
