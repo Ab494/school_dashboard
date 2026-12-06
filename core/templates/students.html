@@ -80,10 +80,9 @@
                     <td><code>{{ student.admission_number }}</code></td>
                     <td class="text-muted small">{{ student.date_added|date:"M d, Y" }}</td>
                     <td>
-                        <a href="{% url 'delete_student' student.id %}" class="btn btn-sm btn-outline-danger"
-                           onclick="return confirm('Delete {{ student.name }}?')">
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-delete-url="{% url 'delete_student' student.id %}" data-delete-label="Delete {{ student.name }}?" data-delete-warning="Their attendance, unit enrollments and marks will be deleted too.">
                             <i class="bi bi-trash"></i>
-                        </a>
+                        </button>
                     </td>
                 </tr>
                 {% empty %}

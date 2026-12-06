@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect
+from django.views.decorators.http import require_POST
 from .models import Student, Teacher, Attendance
 from django.core.paginator import Paginator
 from django.db.models import Q, Count
@@ -189,21 +190,36 @@ def attendance_list(request):
     return render(request, 'attendance.html', {'attendance': attendance})
 
  
+@login_required
+@permission_required('core.delete_student', raise_exception=True)
+@require_POST
 def delete_student(request, pk):
     student = get_object_or_404(Student, pk=pk)
+    name = student.name
     student.delete()
+    messages.success(request, f"Deleted student {name}.")
     return redirect('students')
 
 # Views to delete teachers
+@login_required
+@permission_required('core.delete_teacher', raise_exception=True)
+@require_POST
 def delete_teacher(request, pk):
     teacher = get_object_or_404(Teacher, pk=pk)
+    name = teacher.full_name()
     teacher.delete()
+    messages.success(request, f"Deleted teacher {name}.")
     return redirect('teachers')
 
 
+@login_required
+@permission_required('core.delete_attendance', raise_exception=True)
+@require_POST
 def delete_attendance(request, pk):
-    attendance = get_object_or_404(Attendance, pk=pk)
-    attendance.delete()
+    record = get_object_or_404(Attendance, pk=pk)
+    label = str(record)
+    record.delete()
+    messages.success(request, f"Deleted attendance record: {label}.")
     return redirect('attendance')
 
 def get_counts(request):
@@ -277,12 +293,6 @@ def teacher_units(request):
 
 
 
-def delete_unit(request, pk):
-    unit = get_object_or_404(Unit, pk=pk)
-    if request.method == 'POST':
-        unit.delete()
-        return redirect('unit_list')
-    return render(request, 'delete.html', {'unit': unit})
 
 def unit_list(request):
     units =Unit.objects.all()
@@ -306,6 +316,8 @@ def unit_add(request):
     template = 'partials/unit_form.html' if is_modal(request) else 'add_unit.html'
     return render(request, template, {'form': form})
 
+@login_required
+@permission_required("core.change_unit", raise_exception=True)
 def unit_edit(request, unit_id):
     unit = get_object_or_404(Unit, id=unit_id)
     form = UnitForm(request.POST or None, instance=unit)
@@ -317,9 +329,14 @@ def unit_edit(request, unit_id):
     template = 'partials/unit_form.html' if is_modal(request) else 'unit_form.html'
     return render(request, template, {'form': form})
 
+@login_required
+@permission_required('core.delete_unit', raise_exception=True)
+@require_POST
 def unit_delete(request, unit_id):
     unit = get_object_or_404(Unit, id=unit_id)
+    code = unit.code
     unit.delete()
+    messages.success(request, f"Deleted unit {code}.")
     return redirect('unit_list')
 
 # Attendance summary to summaries the attendance of each student

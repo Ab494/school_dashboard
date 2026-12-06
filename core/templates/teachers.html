@@ -26,7 +26,7 @@
             <td>{{ teacher.email }}</td>
             <td>{{ teacher.subject }}</td>
             <td>
-                <a href="{% url 'delete_teacher' teacher.id %}" class="btn btn-danger btn-sm">Delete</a>
+                <button type="button" class="btn btn-danger btn-sm" data-delete-url="{% url 'delete_teacher' teacher.id %}" data-delete-label="Delete this teacher?" data-delete-warning="Units they teach will be left without a teacher.">Delete</button>
             </td>
         </tr>
         {% empty %}
