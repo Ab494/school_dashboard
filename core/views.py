@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from .models import Student, Teacher, Attendance
 from django.core.paginator import Paginator
@@ -81,7 +82,7 @@ def teachers(request):
 
 # Attendance views
 def attendance(request):
-    attendance_records = Attendance.objects.all()
+    attendance_records = Attendance.objects.select_related('student', 'unit').order_by('-date', '-id')
     return render(request, 'attendance.html', {'attendance_records': attendance_records})
 
 
@@ -126,39 +127,119 @@ def add_teacher(request):
 
 
 @login_required
-@permission_required('core.add_attendance')
+@permission_required('core.add_attendance', raise_exception=True)
 def add_attendance(request):
-    if request.method == 'POST':
-        student_id = request.POST.get('student')
-        status = request.POST.get('status')
-        date = request.POST.get('date') or timezone.now().date()
-        if student_id and status:
-            student = Student.objects.get(id=student_id)
-            Attendance.objects.create(student=student, status=status, date=date)
+    import datetime as _dt
+    import logging
+    from django.db import transaction
+    from .models import Enrollment
 
-            # Send email notification if student is absent
-            if status == 'Absent' and student.email:
+    source = request.POST if request.method == 'POST' else request.GET
+    today = timezone.localdate()
+
+    unit_raw = (source.get('unit') or '').strip()
+    unit = Unit.objects.filter(pk=int(unit_raw)).first() if unit_raw.isdigit() else None
+
+    error = None
+    raw_date = (source.get('date') or '').strip()
+    try:
+        day = _dt.date.fromisoformat(raw_date) if raw_date else today
+    except ValueError:
+        day = today
+        error = "Enter a valid date."
+
+    if unit is not None:
+        enrolled = Enrollment.objects.filter(unit=unit).select_related('student').order_by('student__name')
+        students = [e.student for e in enrolled]
+    else:
+        students = list(Student.objects.order_by('name'))
+
+    existing_qs = Attendance.objects.filter(date=day, student__in=students)
+    if unit is not None:
+        existing_qs = existing_qs.filter(unit=unit)
+    else:
+        existing_qs = existing_qs.filter(unit__isnull=True)
+    existing = {rec.student_id: rec for rec in existing_qs.order_by('id')}
+
+    if request.method == 'POST' and error is None:
+        if day > today:
+            error = "You can't mark attendance for a future date."
+        elif unit_raw and unit is None:
+            error = "That unit no longer exists."
+        elif not students:
+            error = "There are no students to mark."
+        else:
+            saved = 0
+            newly_absent = []
+            with transaction.atomic():
+                for student in students:
+                    status = request.POST.get(f'status_{student.id}')
+                    if status not in ('Present', 'Absent'):
+                        continue
+                    record = existing.get(student.id)
+                    if record is None:
+                        Attendance.objects.create(student=student, unit=unit, date=day, status=status)
+                        changed = True
+                    elif record.status != status:
+                        record.status = status
+                        record.save(update_fields=['status'])
+                        changed = True
+                    else:
+                        changed = False
+                    saved += 1
+                    if changed and status == 'Absent':
+                        newly_absent.append(student)
+
+            label = unit.code if unit is not None else 'General'
+            messages.success(
+                request,
+                f"Attendance saved for {saved} student{'s' if saved != 1 else ''} ({label}, {day:%b %d, %Y}).",
+            )
+
+            sent = failed = 0
+            if newly_absent:
                 from core.emails.notifications import send_absence_notification
-                from datetime import date as date_type
-                if isinstance(date, str):
-                    from datetime import datetime
-                    date_obj = datetime.strptime(date, '%Y-%m-%d').date()
-                else:
-                    date_obj = date
-                send_absence_notification(student, date_obj)
-                messages.info(request, f"Absence notification sent to {student.email}")
+                log = logging.getLogger(__name__)
+                for student in newly_absent:
+                    if not student.email:
+                        continue
+                    try:
+                        send_absence_notification(student, day)
+                        sent += 1
+                    except Exception:
+                        failed += 1
+                        log.exception("Absence notification failed for student %s", student.pk)
+            if sent:
+                messages.info(request, f"Absence notification sent to {sent} student{'s' if sent != 1 else ''}.")
+            if failed:
+                messages.warning(request, f"{failed} absence notification{'s' if failed != 1 else ''} could not be sent.")
 
             if is_modal(request):
                 return JsonResponse({'ok': True})
             return redirect('attendance')
-    students = Student.objects.all()
-    if is_modal(request):
-        return render(request, 'partials/attendance_form.html', {'students': students})
-    today = timezone.now().date()
-    today_records = Attendance.objects.filter(date=today).select_related('student')
-    return render(request, 'add_attendance.html', {
-        'students': students,
-        'today_records': today_records,
+
+    if not is_modal(request):
+        if error:
+            messages.error(request, error)
+        return redirect(reverse('attendance') + '?open=add_attendance')
+
+    rows = []
+    for student in students:
+        posted = request.POST.get(f'status_{student.id}') if request.method == 'POST' else None
+        marked = existing.get(student.id)
+        rows.append({
+            'student': student,
+            'status': posted or (marked.status if marked else 'Present'),
+            'marked': marked is not None,
+        })
+    return render(request, 'partials/attendance_form.html', {
+        'units': Unit.objects.order_by('code'),
+        'unit': unit,
+        'day': day,
+        'today': today,
+        'rows': rows,
+        'already': sum(1 for r in rows if r['marked']),
+        'error': error,
     })
 # Views for student list
 def student_list(request):

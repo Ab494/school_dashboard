@@ -1,49 +1,61 @@
-<form method="POST" action="{% url 'add_attendance' %}">
-                    {% csrf_token %}
+<form method="post" action="{% url 'add_attendance' %}">
+  {% csrf_token %}
+  {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
 
-                    <div class="mb-4">
-                        <label class="form-label fw-semibold">
-                            <i class="bi bi-person me-1 text-primary"></i>Student
-                        </label>
-                        <select name="student" class="form-select form-select-lg" required>
-                            <option value="" disabled selected>-- Select a student --</option>
-                            {% for student in students %}
-                            <option value="{{ student.id }}">{{ student.name }} ({{ student.admission_number }})</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+  <div class="row g-2 mb-3">
+    <div class="col-7">
+      <label class="form-label fw-semibold">Unit</label>
+      <select name="unit" class="form-select"
+              onchange="loadForm('{% url 'add_attendance' %}?unit=' + encodeURIComponent(this.form.unit.value) + '&amp;date=' + encodeURIComponent(this.form.date.value))">
+        <option value="">General (all students)</option>
+        {% for u in units %}
+        <option value="{{ u.id }}" {% if unit and unit.id == u.id %}selected{% endif %}>{{ u.code }} - {{ u.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-5">
+      <label class="form-label fw-semibold">Date</label>
+      <input type="date" name="date" class="form-control" value="{{ day|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"
+             onchange="loadForm('{% url 'add_attendance' %}?unit=' + encodeURIComponent(this.form.unit.value) + '&amp;date=' + encodeURIComponent(this.form.date.value))">
+    </div>
+  </div>
 
-                    <div class="mb-4">
-                        <label class="form-label fw-semibold">
-                            <i class="bi bi-check-circle me-1 text-primary"></i>Status
-                        </label>
-                        <div class="d-flex gap-3">
-                            <div class="form-check form-check-inline p-3 border rounded flex-grow-1 text-center" style="cursor:pointer;" onclick="document.getElementById('present').click()">
-                                <input class="form-check-input" type="radio" name="status" id="present" value="Present" checked>
-                                <label class="form-check-label fw-semibold text-success" for="present" style="cursor:pointer;">
-                                    <i class="bi bi-check-circle-fill d-block fs-3 mb-1"></i>
-                                    Present
-                                </label>
-                            </div>
-                            <div class="form-check form-check-inline p-3 border rounded flex-grow-1 text-center" style="cursor:pointer;" onclick="document.getElementById('absent').click()">
-                                <input class="form-check-input" type="radio" name="status" id="absent" value="Absent">
-                                <label class="form-check-label fw-semibold text-danger" for="absent" style="cursor:pointer;">
-                                    <i class="bi bi-x-circle-fill d-block fs-3 mb-1"></i>
-                                    Absent
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="form-label fw-semibold">
-                            <i class="bi bi-calendar me-1 text-primary"></i>Date
-                        </label>
-                        <input type="date" name="date" class="form-control form-control-lg"
-                               value="{% now 'Y-m-d' %}">
-                    </div>
-
-                    <button type="submit" class="btn btn-primary btn-lg w-100">
-                        <i class="bi bi-check2-circle me-2"></i>Mark Attendance
-                    </button>
-                </form>
+  {% if rows %}
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <small class="text-muted">
+      {{ rows|length }} student{{ rows|length|pluralize }}{% if already %} &middot; {{ already }} already marked (will be updated){% endif %}
+    </small>
+    <div class="btn-group btn-group-sm">
+      <button type="button" class="btn btn-outline-success"
+              onclick="this.form.querySelectorAll('input[value=Present]').forEach(function (i) { i.checked = true })">All present</button>
+      <button type="button" class="btn btn-outline-danger"
+              onclick="this.form.querySelectorAll('input[value=Absent]').forEach(function (i) { i.checked = true })">All absent</button>
+    </div>
+  </div>
+  <div class="border rounded mb-3" style="max-height:340px;overflow-y:auto;">
+    <table class="table table-sm align-middle mb-0">
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="ps-3">{{ r.student.name }}<br><small class="text-muted">{{ r.student.admission_number }}</small></td>
+          <td class="text-end pe-3" style="white-space:nowrap;">
+            <div class="btn-group btn-group-sm" role="group">
+              <input type="radio" class="btn-check" name="status_{{ r.student.id }}" id="att-p-{{ r.student.id }}" value="Present" {% if r.status == 'Present' %}checked{% endif %}>
+              <label class="btn btn-outline-success" for="att-p-{{ r.student.id }}">Present</label>
+              <input type="radio" class="btn-check" name="status_{{ r.student.id }}" id="att-a-{{ r.student.id }}" value="Absent" {% if r.status == 'Absent' %}checked{% endif %}>
+              <label class="btn btn-outline-danger" for="att-a-{{ r.student.id }}">Absent</label>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle me-1"></i>Save attendance</button>
+  {% else %}
+  <div class="alert alert-warning mb-0">
+    {% if unit %}No students are enrolled in {{ unit.code }} yet. <a href="{% url 'unit_detail' unit.id %}">Enroll students</a>.
+    {% else %}There are no students yet.{% endif %}
+  </div>
+  {% endif %}
+</form>
