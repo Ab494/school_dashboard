@@ -191,6 +191,9 @@
             <a href="{% url 'add_unit' %}" data-modal-url="{% url 'add_unit' %}" data-modal-title="Add Unit" class="{% if request.path == '/units/add/' %}active{% endif %}">
                 <i class="bi bi-book-half"></i> Add Unit
             </a>
+            <a href="{% url 'timetable' %}" class="{% if request.path == '/timetable/' %}active{% endif %}">
+                <i class="bi bi-calendar-week"></i> Timetable
+            </a>
         </div>
 
         <!-- Attendance -->
@@ -236,6 +239,7 @@
             <a href="{% url 'add_teacher' %}" data-modal-url="{% url 'add_teacher' %}" data-modal-title="Add Teacher" style="color:rgba(255,255,255,0.8);padding:12px 16px;display:flex;align-items:center;gap:10px;text-decoration:none;"><i class="bi bi-person-plus-fill"></i>Add Teacher</a>
             <a href="{% url 'unit' %}" style="color:rgba(255,255,255,0.8);padding:12px 16px;display:flex;align-items:center;gap:10px;text-decoration:none;"><i class="bi bi-book"></i>Units</a>
             <a href="{% url 'add_unit' %}" data-modal-url="{% url 'add_unit' %}" data-modal-title="Add Unit" style="color:rgba(255,255,255,0.8);padding:12px 16px;display:flex;align-items:center;gap:10px;text-decoration:none;"><i class="bi bi-book-half"></i>Add Unit</a>
+            <a href="{% url 'timetable' %}" style="color:rgba(255,255,255,0.8);padding:12px 16px;display:flex;align-items:center;gap:10px;text-decoration:none;"><i class="bi bi-calendar-week"></i>Timetable</a>
             <a href="{% url 'attendance' %}" style="color:rgba(255,255,255,0.8);padding:12px 16px;display:flex;align-items:center;gap:10px;text-decoration:none;"><i class="bi bi-calendar-check"></i>Attendance</a>
             <a href="{% url 'add_attendance' %}" data-modal-url="{% url 'add_attendance' %}" data-modal-title="Mark Attendance" style="color:rgba(255,255,255,0.8);padding:12px 16px;display:flex;align-items:center;gap:10px;text-decoration:none;"><i class="bi bi-calendar-plus"></i>Mark Attendance</a>
             <a href="{% url 'attendance_summary' %}" style="color:rgba(255,255,255,0.8);padding:12px 16px;display:flex;align-items:center;gap:10px;text-decoration:none;"><i class="bi bi-bar-chart"></i>Summary Report</a>
