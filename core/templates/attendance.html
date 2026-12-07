@@ -23,6 +23,44 @@
   
   <!-- Attendance Records Tab -->
   <div class="tab-pane fade show active" id="records" role="tabpanel" aria-labelledby="records-tab">
+    <form method="get" action="{% url 'attendance' %}" class="row g-2 align-items-end mb-3">
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Student</label>
+        <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Name or admission no.">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Unit</label>
+        <select name="unit" class="form-select">
+          <option value="">All units</option>
+          <option value="general" {% if filters.unit == 'general' %}selected{% endif %}>General (no unit)</option>
+          {% for u in units %}
+          <option value="{{ u.id }}" {% if filters.unit == u.id|stringformat:"s" %}selected{% endif %}>{{ u.code }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Status</label>
+        <select name="status" class="form-select">
+          <option value="">Any</option>
+          <option value="Present" {% if filters.status == 'Present' %}selected{% endif %}>Present</option>
+          <option value="Absent" {% if filters.status == 'Absent' %}selected{% endif %}>Absent</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">From</label>
+        <input type="date" name="date_from" value="{{ filters.date_from }}" max="{{ today|date:'Y-m-d' }}" class="form-control">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">To</label>
+        <input type="date" name="date_to" value="{{ filters.date_to }}" max="{{ today|date:'Y-m-d' }}" class="form-control">
+      </div>
+      <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{% url 'attendance' %}" class="btn btn-outline-secondary">Clear</a>
+      </div>
+    </form>
+    <small class="text-muted d-block mb-2">{{ total }} record{{ total|pluralize }} found</small>
+
     <table class="table table-bordered">
       <thead class="table-dark">
         <tr>
@@ -36,7 +74,7 @@
       <tbody>
         {% for record in attendance_records %}
         <tr>
-          <td>{{ forloop.counter }}</td>
+          <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
           <td>{{ record.student.name }}</td>
           <td>{% if record.unit %}{{ record.unit.code }}{% else %}General{% endif %}</td>
           <td>{{ record.date }}</td>
@@ -49,6 +87,19 @@
         {% endfor %}
       </tbody>
     </table>
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="d-flex justify-content-between align-items-center">
+      <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+      <div class="d-flex gap-1">
+        {% if page_obj.has_previous %}
+        <a class="btn btn-sm btn-outline-secondary" href="?{% if qs %}{{ qs }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+        <a class="btn btn-sm btn-outline-secondary" href="?{% if qs %}{{ qs }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
   </div>
 
   <!-- Attendance Summary Tab -->
