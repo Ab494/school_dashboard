@@ -81,9 +81,52 @@ def teachers(request):
     return render(request, 'teachers.html', {'teachers': teachers})
 
 # Attendance views
+@login_required
 def attendance(request):
-    attendance_records = Attendance.objects.select_related('student', 'unit').order_by('-date', '-id')
-    return render(request, 'attendance.html', {'attendance_records': attendance_records})
+    import datetime as _dt
+    params = request.GET
+    records = Attendance.objects.select_related('student', 'unit').order_by('-date', '-id')
+
+    unit_value = params.get('unit', '').strip()
+    if unit_value == 'general':
+        records = records.filter(unit__isnull=True)
+    elif unit_value.isdigit():
+        records = records.filter(unit_id=int(unit_value))
+
+    status = params.get('status', '').strip()
+    if status in ('Present', 'Absent'):
+        records = records.filter(status=status)
+
+    date_from = _parse_day(params.get('date_from'))
+    date_to = _parse_day(params.get('date_to'))
+    if date_from:
+        records = records.filter(date__gte=date_from)
+    if date_to:
+        records = records.filter(date__lte=date_to)
+
+    q = params.get('q', '').strip()
+    if q:
+        records = records.filter(Q(student__name__icontains=q) | Q(student__admission_number__icontains=q))
+
+    page_obj = Paginator(records, 25).get_page(params.get('page'))
+    query = params.copy()
+    query.pop('page', None)
+    query.pop('open', None)
+    return render(request, 'attendance.html', {
+        'attendance_records': page_obj,
+        'page_obj': page_obj,
+        'units': Unit.objects.order_by('code'),
+        'filters': {
+            'q': q,
+            'unit': unit_value,
+            'status': status,
+            'date_from': date_from.isoformat() if date_from else '',
+            'date_to': date_to.isoformat() if date_to else '',
+        },
+        'qs': query.urlencode(),
+        'total': page_obj.paginator.count,
+        'today': _dt.date.today(),
+    })
 
 
 @login_required
@@ -809,13 +852,24 @@ def student_profile(request, pk):
     present = records.filter(status='Present').count()
     absent = records.filter(status='Absent').count()
     total = present + absent
+    per_unit = {}
+    unit_rows = records.filter(unit__isnull=False).order_by().values('unit_id', 'status').annotate(n=Count('id'))
+    for row in unit_rows:
+        per_unit.setdefault(row['unit_id'], {'Present': 0, 'Absent': 0})[row['status']] = row['n']
+    results = student_results(student)
+    for r in results:
+        counts = per_unit.get(r['unit'].id, {'Present': 0, 'Absent': 0})
+        n = counts['Present'] + counts['Absent']
+        r['att_present'] = counts['Present']
+        r['att_total'] = n
+        r['att_rate'] = round(counts['Present'] / n * 100) if n else None
     return render(request, 'student_profile.html', {
         'student': student,
         'present': present,
         'absent': absent,
         'rate': round(present / total * 100) if total else None,
         'recent': records[:15],
-        'results': student_results(student),
+        'results': results,
     })
 
 
@@ -958,3 +1012,11 @@ def timetable_delete(request, pk):
     entry.delete()
     messages.success(request, f"Removed: {label}.")
     return redirect('timetable')
+
+
+def _parse_day(raw):
+    import datetime as _dt
+    try:
+        return _dt.date.fromisoformat(raw.strip()) if raw else None
+    except ValueError:
+        return None
